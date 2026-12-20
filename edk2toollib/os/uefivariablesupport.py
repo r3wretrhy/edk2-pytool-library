@@ -25,6 +25,11 @@ import struct
 import uuid
 from ctypes import create_string_buffer
 
+from edk2toollib.uefi.uefi_multi_phase import (
+    EFI_VARIABLE_BOOTSERVICE_ACCESS,
+    EFI_VARIABLE_RUNTIME_ACCESS,
+)
+
 if os.name == "nt":
     from ctypes import WinError, c_int, c_void_p, c_wchar_p, pointer, windll
     from ctypes.wintypes import DWORD
@@ -137,11 +142,13 @@ class UefiVariable(object):
                 efi_var = fd.read()
                 length = len(efi_var)
 
-            # Unpack a uint32 from the start of efi_var, which is the attributes
-            # we always expect the attributes to be 7, since we are reading from runtime,
-            # report an error so the user knows it may fail to load if not 7
+            # Unpack a uint32 from the start of efi_var, which is the attributes.
+            # Variables read from efivarfs at runtime must have BOOTSERVICE_ACCESS and
+            # RUNTIME_ACCESS set, and may also include flags such as NON_VOLATILE or
+            # TIME_BASED_AUTHENTICATED_WRITE_ACCESS (e.g. PK/KEK/db/dbx).
             (attrs,) = struct.unpack("=I", efi_var[:4])
-            if attrs != 7:
+            expected_runtime_attrs = EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS
+            if (attrs & expected_runtime_attrs) != expected_runtime_attrs:
                 logging.error(f"Unexpected attributes value: {attrs} for {name}-{guid}")
             efi_var = efi_var[4:length]
 
