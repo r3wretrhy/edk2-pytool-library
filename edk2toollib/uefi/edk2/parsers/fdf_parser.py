@@ -131,14 +131,17 @@ class FdfParser(HashFileParser):
 
             if InDefinesSection:
                 if sline.count("=") == 1:
-                    tokens = sline.replace("DEFINE", "").split("=", 1)
+                    stripped = sline.strip()
+                    if stripped.startswith("DEFINE") and len(stripped) > 6 and stripped[6].isspace():
+                        stripped = stripped[6:].lstrip()
+                    tokens = stripped.split("=", 1)
                     self.Dict[tokens[0].strip()] = tokens[1].strip()
                     self.Logger.info("Key,values found:  %s = %s" % (tokens[0].strip(), tokens[1].strip()))
                     continue
 
             # defining a local variable that is removed when entering a new section
-            elif sline.strip().startswith("DEFINE"):
-                tokens = sline.strip().replace("DEFINE", "").split("=", 1)
+            elif sline.strip().startswith("DEFINE") and len(sline.strip()) > 6 and sline.strip()[6].isspace():
+                tokens = sline.strip()[6:].lstrip().split("=", 1)
                 self.LocalVars[tokens[0].strip()] = tokens[1].strip()
                 self.Logger.info(f"Key,values found for local vars: {tokens[0].strip()}, {tokens[1].strip()}")
                 continue

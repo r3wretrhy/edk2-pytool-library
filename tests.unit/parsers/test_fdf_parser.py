@@ -220,3 +220,27 @@ def test_long_inactive_conditional_block():
     assert parser.Dict["NUM_BLOCKS"] == "0x410"
     # Lines inside the inactive block are not parsed.
     assert "SKIPPED" not in parser.Dict
+
+
+def test_define_keyword_only_stripped_at_line_start():
+    """DEFINE stripping should not alter variable names or values containing DEFINE."""
+    sample_fdf = textwrap.dedent("""\
+        [Defines]
+        DEFINE_FLAG = 1
+        DEFINE MY_DEFINE = DEFINE_VALUE
+        [FV.MAINFV]
+        DEFINE LOCAL_DEFINE = DEFINE_PATH
+        INF $(LOCAL_DEFINE)/Module.inf
+    """)
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".fdf", delete=False) as f:
+            f.write(sample_fdf)
+            fdf_path = f.name
+        parser = FdfParser()
+        parser.ParseFile(fdf_path)
+    finally:
+        os.remove(fdf_path)
+
+    assert parser.Dict["DEFINE_FLAG"] == "1"
+    assert parser.Dict["MY_DEFINE"] == "DEFINE_VALUE"
+    assert parser.FVs["MAINFV"]["Infs"] == ["DEFINE_PATH/Module.inf"]
