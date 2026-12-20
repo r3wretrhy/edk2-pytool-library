@@ -872,3 +872,18 @@ class TestBaseParserPathAndFile(unittest.TestCase):
         parser.WriteLinesToFile(file_path)
         self.assertTrue(os.path.exists(file_path))
         # TODO check to make sure that the file matches what we expect
+
+
+class TestBaseParserComputeResult(unittest.TestCase):
+    def test_compute_result_mixed_str_and_int(self):
+        parser = BaseParser("")
+        self.assertTrue(parser.ComputeResult("5", "<", 10))
+        self.assertFalse(parser.ComputeResult("10", "<", 5))
+        self.assertTrue(parser.ComputeResult(10, ">=", "10"))
+
+    def test_compute_result_int_and_bool_str_rejected(self):
+        parser = BaseParser("")
+        with self.assertRaises(ValueError):
+            parser.ComputeResult(5, "<", "TRUE")
+        with self.assertRaises(ValueError):
+            parser.ComputeResult(5, ">", "FALSE")
